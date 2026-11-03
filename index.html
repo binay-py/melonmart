@@ -238,12 +238,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <script src="three.min.js"></script>
 <script>
 // storage + platform layer: YouTube Playables cloud save when available, browser storage otherwise
-window.KV=(function(){const YT=!!(window.ytgame&&window.ytgame.game);const mem={};let dirty=false,timer=null;
+window.KV=(function(){const YT=!!(window.ytgame&&window.ytgame.IN_PLAYABLES_ENV&&window.ytgame.game);const mem={};let dirty=false,timer=null;
  function flush(){if(!YT||!dirty)return Promise.resolve();dirty=false;clearTimeout(timer);timer=null;try{return Promise.resolve(window.ytgame.game.saveData(JSON.stringify(mem))).catch(()=>{})}catch(e){return Promise.resolve()}}
  function later(){dirty=true;if(!timer)timer=setTimeout(()=>{timer=null;flush()},2000)}
- return{yt:YT,getItem(k){if(YT)return Object.prototype.hasOwnProperty.call(mem,k)?mem[k]:null;try{return KV.getItem(k)}catch(e){return null}},
-  setItem(k,v){v=String(v);if(YT){if(mem[k]!==v){mem[k]=v;later()}return}try{KV.setItem(k,v)}catch(e){}},
-  removeItem(k){if(YT){if(k in mem){delete mem[k];later()}return}try{KV.removeItem(k)}catch(e){}},
+ return{yt:YT,getItem(k){if(YT)return Object.prototype.hasOwnProperty.call(mem,k)?mem[k]:null;try{return localStorage.getItem(k)}catch(e){return null}},
+  setItem(k,v){v=String(v);if(YT){if(mem[k]!==v){mem[k]=v;later()}return}try{localStorage.setItem(k,v)}catch(e){}},
+  removeItem(k){if(YT){if(k in mem){delete mem[k];later()}return}try{localStorage.removeItem(k)}catch(e){}},
   flush,load(){if(!YT)return Promise.resolve();return Promise.resolve(window.ytgame.game.loadData()).then(t=>{if(t){try{Object.assign(mem,JSON.parse(t))}catch(e){}}}).catch(()=>{})}}})();
 </script>
 <script>
@@ -1443,7 +1443,8 @@ $('gear').onclick=e=>{e.stopPropagation();$('menu').hidden=true;resetArmed=false
 $('setClose').onclick=()=>{$('settings').hidden=true};
 $('setReset').onclick=()=>{if(!resetArmed){resetArmed=true;$('setReset').textContent='YES, ERASE ALL';$('setMsg').textContent='Are you sure? This cannot be undone.';return}
  rebirthing=true;try{['mm-save','mm-reb','mm-daily','mm-tut','mm-ach','mm-skin','mm-rev'].forEach(k=>KV.removeItem(k))}catch(e){}$('setMsg').textContent='Resetting...';KV.flush();setTimeout(()=>location.reload(),900)};
-if(!YTG)addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+// on a website nothing tells the game it is about to close, so it also saves every few seconds and as the page goes away
+if(!YTG){addEventListener('visibilitychange',()=>{if(document.hidden)save()});addEventListener('pagehide',save);setInterval(save,5000)}
 if(YTG){const mb=document.getElementById('mute');if(mb)mb.style.display='none'}
 let last=performance.now();
 // automatic quality: watch the frame rate for a few seconds and step down on slow devices
